@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  # Serviço da API (Aplicação Web)
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Conecta ao serviço 'db' usando a rede interna do Docker
+      - DATABASE_URL=postgresql://postgres:evmpassword@db:5432/evm_db
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Banco de Dados Principal (Desenvolvimento/Produção)
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: evmpassword
+      POSTGRES_DB: evm_db
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d evm_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Banco de Dados Exclusivo para Testes Automatizados (Isolado)
+  db_test:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: evmpassword
+      POSTGRES_DB: evm_test_db
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d evm_test_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
